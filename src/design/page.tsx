@@ -5,9 +5,8 @@
  */
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import TEA_CSS from 'virtual:tea-css'
 import { CSS as COMPONENT_CSS, TOKENS_LIGHT } from '../client/styles.js'
-import { Button, Input, Table } from '../client/tea.js'
+import { Button, Input, Table } from '../client/ui.js'
 import { Badge, PreBlock, Value, ViewRenderer } from '../client/renderer/index.js'
 import { CallToolView, VisualizeToolView } from '../client/toolviews.js'
 import type { ToolViewProps } from '../client/types.js'
@@ -64,7 +63,7 @@ body[data-ds-dark-theme]{background:#11131c}
 function useStyles() {
   useEffect(() => {
     const el = document.createElement('style')
-    el.textContent = TEA_CSS + COMPONENT_CSS + PAGE_CSS
+    el.textContent = COMPONENT_CSS + PAGE_CSS
     document.head.appendChild(el)
     return () => el.remove()
   }, [])
@@ -81,7 +80,7 @@ function Sample({ sample }: { sample: DesignSample }) {
         <h3>{sample.title}</h3>
         <span className="dp-tag">{sample.group}</span>
         <span className="dp-grow" />
-        <Button type="weak" onClick={() => setShowSpec(!showSpec)}>{showSpec ? '隐藏 Spec' : '查看 Spec'}</Button>
+        <Button onClick={() => setShowSpec(!showSpec)}>{showSpec ? '隐藏 Spec' : '查看 Spec'}</Button>
       </div>
       <p className="dp-desc">{sample.description}</p>
       <div className="dp-frame">
@@ -116,7 +115,7 @@ function Section({ id, title, tag, desc, children }: { id: string; title: string
 function Foundations() {
   return (
     <>
-      <Section id="tokens" title="颜色 token" tag="基础" desc="组件直接使用腾讯云控制台组件库 Tea（tea-component）：表格、标签页、指标卡、表单、按钮和标签都是 Tea 组件，随 DSH 的亮色 / 暗色切换 Tea 主题。下面的 --ci-* 变量只用于插件自己的外框和 ECharts 主题。">
+      <Section id="tokens" title="颜色 token" tag="基础" desc="表格、标签页、指标卡、表单、按钮和标签都是插件自带的组件（src/client/ui.tsx），颜色全部来自下面的 --ci-* 变量，随 DSH 的亮色 / 暗色切换；ECharts 主题也用这组变量。">
         <div className="dp-swatches">
           {TOKEN_NAMES.filter((k) => !k.endsWith('shadow')).map((k) => (
             <div key={k} className="dp-sw" title={`--${k}`}><i style={{ background: `var(--${k})` }} /><span>{k.slice(3)}</span></div>
@@ -128,10 +127,11 @@ function Foundations() {
           <div className="dp-row">{TONES.map((t) => <Badge key={t} tone={t}>{t}</Badge>)}</div>
           <div className="dp-row" style={{ gap: 20 }}>{STATUS_WORDS.map((w) => <span key={w}>{renderFormat('status', w)}</span>)}</div>
           <div className="dp-row">
-            <Button type="primary">主按钮</Button>
-            <Button type="weak">次按钮</Button>
-            <Button type="error">危险操作</Button>
-            <Button type="weak" disabled>禁用</Button>
+            <Button kind="primary">主按钮</Button>
+            <Button>次按钮</Button>
+            <Button kind="danger">危险操作</Button>
+            <Button kind="link">链接按钮</Button>
+            <Button disabled>禁用</Button>
             <Input placeholder="输入框" aria-label="示例输入框" />
           </div>
         </div>
@@ -139,12 +139,12 @@ function Foundations() {
       <Section id="formats" title="值格式 format" tag="基础" desc="表格列、kv、stats 和图表数值共用这 5 种格式。">
         <Table
           records={FORMATS}
-          recordKey={(r: (typeof FORMATS)[number]) => r[0] ?? 'none'}
+          recordKey={(r) => r[0] ?? 'none'}
           columns={[
-            { key: 'f', header: 'format', render: ([f]: (typeof FORMATS)[number]) => <code>{f ?? '—'}</code> },
-            { key: 'v', header: '输入', render: ([, v]: (typeof FORMATS)[number]) => <code>{JSON.stringify(v)}</code> },
-            { key: 'out', header: '显示', render: ([f, v]: (typeof FORMATS)[number]) => renderFormat(f, v) },
-            { key: 'note', header: '说明', render: ([, , note]: (typeof FORMATS)[number]) => <span style={{ color: 'var(--ci-label)' }}>{note}</span> },
+            { key: 'f', header: 'format', render: ([f]) => <code>{f ?? '—'}</code> },
+            { key: 'v', header: '输入', render: ([, v]) => <code>{JSON.stringify(v)}</code> },
+            { key: 'out', header: '显示', render: ([f, v]) => renderFormat(f, v) },
+            { key: 'note', header: '说明', render: ([, , note]) => <span style={{ color: 'var(--ci-label)' }}>{note}</span> },
           ]}
         />
       </Section>
@@ -238,7 +238,7 @@ function App() {
           <h2>组件设计页</h2>
           <span className="dp-sub">@cocofhu/dsh-cloud-infra · {SAMPLES.length} 个示例</span>
           <span className="dp-grow" />
-          <Button type="weak" onClick={() => setDark(!dark)}>{dark ? '切换亮色' : '切换暗色'}</Button>
+          <Button onClick={() => setDark(!dark)}>{dark ? '切换亮色' : '切换暗色'}</Button>
         </header>
         <main className="dp-main">
           <p className="dp-intro">

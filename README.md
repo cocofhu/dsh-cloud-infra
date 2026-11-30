@@ -53,17 +53,17 @@ Cloud View 只有 5 种组件，按 `items` 顺序从上到下排列：`stats`�
 ## 多语言
 
 插件界面支持中文和英文，跟随 DSH 的界面语言切换；其他语言按 DSH 的回退链显示英文。
-- 客户端文案（设置卡片、工具卡片、Cloud View 组件，以及 Tea 自带的分页等文字）集中在 `src/client/i18n.tsx`，两种语言的 key 由类型检查保证一致。
+- 客户端文案（设置卡片、工具卡片、Cloud View 组件，包括分页等文字）集中在 `src/client/i18n.tsx`，两种语言的 key 由类型检查保证一致。
 - 写操作的审批文案在服务端同时生成中英两份：中文的接口和参数说明来自 `tencentcloud-sdk-nodejs`，英文的来自国际版 SDK `tencentcloud-sdk-nodejs-intl-en`（构建期依赖，生成 `lib/api-index/tencent/en/`）。
 - 插件名称和简介在 `locale/zh.json`、`locale/en.json`；配置项说明用 schemastery 的 `.i18n({ en, zh })`。
 - 返回给模型的工具说明和错误信息保持英文。
 
 ## 组件设计页
 
-组件直接使用腾讯云控制台组件库 Tea（`tea-component` 2.8.0），跟随 DSH 切换亮色和暗色：表格（排序、筛选、分页）、标签页、指标卡（MetricsBoard）、只读表单、标签、按钮，以及设置页的表单控件都是 Tea 组件；图表仍用 ECharts。`tea-component` 的 npm 许可证是 `UNLICENSED`，本插件已获授权将其打包进 `lib/client.js` 一起发布，Tea 的第三方声明随包附在 `lib/tea-component.Attribution.txt`。
+表格（排序、筛选、分页）、标签页、指标卡、键值详情、标签、按钮，以及设置页的表单控件都是插件自带的组件（`src/client/ui.tsx`），不依赖第三方组件库；颜色来自 `src/client/styles.ts` 的 `--ci-*` 变量，跟随 DSH 切换亮色和暗色。图表用 ECharts。
 
 所有 Cloud View 组件的示例集中在一个设计页里，每个示例都用真实的 Spec 经过与 `cloud_visualize` 相同的校验和编译，可以查看对应的 JSON，并切换亮色和暗色主题。
-- 在 DSH 中：直接访问 `/cloud-infra/design/`。这是开发用的页面，插件界面里不提供入口。
+- 在 DSH 中：用 `link:` 方式安装本地构建的插件后访问 `/cloud-infra/design/`。这是开发用的页面，插件界面里不提供入口；它自带一份 React，所以不随 npm 包发布。
 - 单独运行：`pnpm design`，然后打开 http://127.0.0.1:5180/cloud-infra/design/ 。
 
 示例数据和 Spec 在 `src/design/samples.ts`。新增组件或图表类型时在这里补充示例，测试会检查每种组件和图表类型都有示例、都能编译。
@@ -83,6 +83,6 @@ dsh plugin --profile web add link:$PWD
 
 - `lib/host.js`：Host 插件。
 - `lib/api-index/tencent/`：由 `tencentcloud-sdk-nodejs` 的类型声明生成的 API 索引，包括 0.9MB 的目录、12MB 的按产品分文件，以及由国际版 SDK 生成的 4.4MB 英文说明。
-- `lib/client.js`：Client 插件，约 250KB（gzip 约 60KB）。只打包用到的 Tea 组件（JS 约 110KB）和它们需要的 Tea 样式与主题变量（约 120KB）。
+- `lib/client.js`：Client 插件，约 45KB（gzip 约 15KB），只含插件自己的代码和样式。
 - `lib/client.echarts.js`：ECharts chunk（只含折线、柱状、饼图），约 600KB，出现图表时才加载。
-- `lib/design-page/`：组件设计页，自带 React，由插件在 `/cloud-infra/design/` 提供。
+- `lib/design-page/`：组件设计页，自带 React，由插件在 `/cloud-infra/design/` 提供；只用于本地开发，不进入 npm 包。

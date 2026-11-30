@@ -22,6 +22,7 @@
   "files": [
     "lib",
     "!lib/tests",
+    "!lib/design-page",
     "cordis.patch.yml",
     "README.md",
     "locale",
@@ -92,10 +93,8 @@
     "@types/react-dom": "^18.3.7",
     "echarts": "^6.1.0",
     "esbuild": "^0.28.2",
-    "postcss": "^8.5.33",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "tea-component": "2.8.0",
     "tencentcloud-sdk-nodejs": "^4.1.344",
     "tencentcloud-sdk-nodejs-intl-en": "^3.0.1471",
     "typescript": "^5.9.0"

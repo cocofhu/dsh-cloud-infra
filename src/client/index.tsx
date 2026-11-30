@@ -1,9 +1,8 @@
 import * as React from 'react'
-import TEA_CSS from 'virtual:tea-css'
 import { CSS, STYLE_ID } from './styles.js'
 import { SettingsCard } from './settings.js'
 import { CallToolView, GENERIC_TOOLS, GenericToolView, VisualizeToolView } from './toolviews.js'
-import { setLocaleRuntime, TeaLocale, type LocaleRuntime } from './i18n.js'
+import { setLocaleRuntime, type LocaleRuntime } from './i18n.js'
 import { cardPlugin } from './chat-card.js'
 import type { ClientContext, SlotsService } from './types.js'
 
@@ -17,7 +16,7 @@ function ensureCss(): () => void {
     style.id = STYLE_ID
     document.head.appendChild(style)
   }
-  style.textContent = TEA_CSS + CSS
+  style.textContent = CSS
   return () => { style?.remove() }
 }
 
@@ -51,5 +50,5 @@ const localePlugin = {
 
 /** The Plugins page renders bundle config only with `view: 'page'`; other views get nothing. */
 function BundleConfig(props: { view?: string }) {
-  return props.view === 'page' ? <TeaLocale><SettingsCard /></TeaLocale> : null
+  return props.view === 'page' ? <SettingsCard /> : null
 }

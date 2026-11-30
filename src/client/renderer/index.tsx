@@ -4,8 +4,10 @@ import { statusTone } from '../../view/spec.js'
 import { formatValue } from '../format.js'
 import type { EchartsChunk, ModuleRequire } from '../types.js'
 import { CHART_HEIGHT, chartOption } from './chart-option.js'
-import { Card, Form, Icon, MetricsBoard, Pagination, SearchBox, Table, TabPanel, Tabs, Tag, TeaBadge, Text } from '../tea.js'
-import { TeaLocale, useT } from '../i18n.js'
+import { Card, Dot, KvList, Metric, Pagination, SearchBox, Spinner, Table, Tabs, Tag, Text, type Sort } from '../ui.js'
+import { useT } from '../i18n.js'
+
+export { Spinner }
 
 const { useEffect, useMemo, useRef, useState } = React
 
@@ -54,13 +56,11 @@ export function ViewRenderer({ view }: { view: CompiledView }) {
   const t = useT()
   if (!view || view.v !== 1 || !view.body) return <JsonBlock value={view as unknown as JsonValue} />
   return (
-    <TeaLocale>
-      <div className="ci-view">
-        {view.title ? <div className="ci-view-title">{view.title}</div> : null}
-        {render(view.body)}
-        {view.truncated ? <div className="ci-note">{t('view.truncated')}</div> : null}
-      </div>
-    </TeaLocale>
+    <div className="ci-view">
+      {view.title ? <div className="ci-view-title">{view.title}</div> : null}
+      {render(view.body)}
+      {view.truncated ? <div className="ci-note">{t('view.truncated')}</div> : null}
+    </div>
   )
 }
 
@@ -90,33 +90,15 @@ export function PreBlock({ text, lines = 16 }: { text: string; lines?: number })
   )
 }
 
-/** A titled Tea card; the unit every content component sits in. */
+/** A titled card; the unit every content component sits in. */
 export function Section({ title, children }: { title?: string; children: React.ReactNode }) {
-  return (
-    <Card className="ci-card">
-      <Card.Body title={title}>{children}</Card.Body>
-    </Card>
-  )
+  return <Card title={title}>{children}</Card>
 }
 
-const TAG_THEME = { neutral: 'default', info: 'primary', success: 'success', warning: 'warning', danger: 'error' } as const
-const DOT_THEME = { info: 'default', success: 'success', warning: 'warning', danger: 'danger' } as const
-
-/** Tone label as a Tea Tag, or with `dot` a status dot plus text (Tea Badge). */
+/** Tone label as a tag, or with `dot` a status dot plus text. */
 export function Badge({ tone, children, dot }: { tone: Tone; children: React.ReactNode; dot?: boolean }) {
-  if (dot) {
-    return (
-      <span className="ci-status">
-        {tone === 'neutral' ? <span className="ci-dot" /> : <TeaBadge dot theme={DOT_THEME[tone]} />}
-        {children}
-      </span>
-    )
-  }
-  return <Tag theme={TAG_THEME[tone]} className="ci-tag">{children}</Tag>
-}
-
-export function Spinner() {
-  return <Icon type="loading" />
+  if (dot) return <span className="ci-status"><Dot tone={tone} />{children}</span>
+  return <Tag tone={tone}>{children}</Tag>
 }
 
 export function Value({ value, format }: { value: JsonValue | undefined; format?: Format }) {
@@ -134,11 +116,7 @@ export function Value({ value, format }: { value: JsonValue | undefined; format?
 
 registerViewComponent('group', ({ node, render: r }) => <div className="ci-col">{node.children.map((c, i) => r(c, i))}</div>)
 
-registerViewComponent('tabs', ({ node, render: r }) => (
-  <Tabs tabs={node.tabs.map((t, i) => ({ id: String(i), label: t.label }))} animated={false} destroyInactiveTabPanel>
-    {node.tabs.map((t, i) => <TabPanel key={i} id={String(i)}>{r(t.body)}</TabPanel>)}
-  </Tabs>
-))
+registerViewComponent('tabs', ({ node, render: r }) => <Tabs tabs={node.tabs.map((t) => ({ label: t.label, content: r(t.body) }))} />)
 
 // ---- data ----
 
@@ -149,8 +127,6 @@ function compare(a: JsonValue, b: JsonValue): number {
   if (typeof a === 'number' && typeof b === 'number') return a - b
   return String(a).localeCompare(String(b), undefined, { numeric: true })
 }
-
-interface SortBy { by: string; order: 'asc' | 'desc' | undefined }
 
 /** Rough rendered width of 12px text: CJK glyphs are square, capitals wider than lowercase. */
 function textWidth(text: string): number {
@@ -176,20 +152,19 @@ registerViewComponent('table', ({ node }) => {
   const t = useT()
   const [pageIndex, setPageIndex] = useState(1)
   const [query, setQuery] = useState('')
-  const [sorts, setSorts] = useState<SortBy[]>([])
+  const [sort, setSort] = useState<Sort>(null)
   const pageSize = node.pageSize || 10
   const paged = node.rows.length > pageSize
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     let out = q ? node.rows.filter((r) => r.some((c) => c !== null && String(typeof c === 'object' ? JSON.stringify(c) : c).toLowerCase().includes(q))) : node.rows
-    const sort = sorts[0]
-    if (sort?.order) {
-      const col = Number(sort.by.slice(1))
+    if (sort) {
+      const col = Number(sort.key.slice(1))
       const dir = sort.order === 'asc' ? 1 : -1
       out = [...out].sort((a, b) => compare(a[col] ?? null, b[col] ?? null) * dir)
     }
     return out
-  }, [node.rows, query, sorts])
+  }, [node.rows, query, sort])
   const pages = Math.max(1, Math.ceil(rows.length / pageSize))
   const current = Math.min(pageIndex, pages)
   const visible = paged ? rows.slice((current - 1) * pageSize, current * pageSize) : rows
@@ -200,30 +175,24 @@ registerViewComponent('table', ({ node }) => {
     width: widths[i],
     render: (row: JsonValue[]) => <Value value={row[i]} format={c.format} />,
   }))
-  const addons = [Table.addons.sortable({ columns: columns.map((c) => c.key), value: sorts, onChange: (v: SortBy[]) => setSorts(v) })]
   return (
     <Section title={node.title}>
       {paged ? (
         <div className="ci-tbar">
-          <SearchBox size="m" placeholder={t('table.filter')} value={query} aria-label={t('table.filterAria')}
-            onChange={(v: string) => { setQuery(v); setPageIndex(1) }} onClear={() => { setQuery(''); setPageIndex(1) }} />
+          <SearchBox placeholder={t('table.filter')} value={query} label={t('table.filterAria')} onChange={(v) => { setQuery(v); setPageIndex(1) }} />
         </div>
       ) : null}
       <div className="ci-table-scroll">
-        <div style={{ minWidth: widths.reduce((a, b) => a + b, 0) }}>
-          <Table
-            columns={columns}
-            records={visible}
-            recordKey={(_: JsonValue[], i: number) => String((current - 1) * pageSize + i)}
-            addons={addons}
-            topTip={visible.length ? undefined : <div className="ci-empty">{t(query ? 'table.noMatch' : 'table.empty')}</div>}
-          />
-        </div>
+        <Table
+          columns={columns}
+          records={visible}
+          recordKey={(_, i) => String((current - 1) * pageSize + i)}
+          sort={sort}
+          onSort={setSort}
+          empty={t(query ? 'table.noMatch' : 'table.empty')}
+        />
       </div>
-      {paged ? (
-        <Pagination recordCount={rows.length} pageIndex={current} pageSize={pageSize} pageSizeVisible={false}
-          onPagingChange={(q: { pageIndex?: number }) => setPageIndex(q.pageIndex ?? 1)} />
-      ) : null}
+      {paged ? <Pagination total={rows.length} page={current} pageSize={pageSize} onChange={setPageIndex} /> : null}
       {node.total > node.rows.length ? <div className="ci-note">{t('table.partial', { total: node.total, shown: node.rows.length })}</div> : null}
     </Section>
   )
@@ -231,28 +200,20 @@ registerViewComponent('table', ({ node }) => {
 
 registerViewComponent('kv', ({ node }) => (
   <Section title={node.title}>
-    <Form readonly layout="fixed" fixedLabelWidth={88} className="ci-kv">
-      {node.items.map((it, i) => (
-        <Form.Item key={i} label={it.label}>
-          <Form.Text><Value value={it.value} format={it.format} /></Form.Text>
-        </Form.Item>
-      ))}
-    </Form>
+    <KvList items={node.items.map((it) => ({ label: it.label, value: <Value value={it.value} format={it.format} /> }))} />
   </Section>
 ))
 
 const TONE_TEXT = { neutral: undefined, info: 'primary', success: 'success', warning: 'warning', danger: 'danger' } as const
 
 registerViewComponent('stats', ({ node }) => (
-  <Card className="ci-card">
-    <Card.Body>
-      <div className="ci-stats">
-        {node.items.map((it, i) => (
-          <MetricsBoard key={i} title={it.label} unit={it.unit}
-            value={<Text theme={TONE_TEXT[it.tone ?? 'neutral']}>{formatValue(it.value, it.format)}</Text>} />
-        ))}
-      </div>
-    </Card.Body>
+  <Card>
+    <div className="ci-stats">
+      {node.items.map((it, i) => (
+        <Metric key={i} label={it.label} unit={it.unit}
+          value={<Text theme={TONE_TEXT[it.tone ?? 'neutral']}>{formatValue(it.value, it.format)}</Text>} />
+      ))}
+    </div>
   </Card>
 ))
 
