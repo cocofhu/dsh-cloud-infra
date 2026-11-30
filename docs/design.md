@@ -420,7 +420,7 @@ const registry = new Map<string, ViewComponent<any>>()
 - Client：`scripts/build-client.ts` 用 esbuild 打包两个入口：`lib/client.js`（主入口）和 `lib/client.echarts.js`（懒加载 chunk）。两者都包成 `window.__ModuleLoader__.load({ id, factory: (require) => … })` 的形式；`react`、`react-dom`、`@deepseek-ai/dsh-client-ui-*` 等共享模块保持 external，由注入的 `require` 解析；`client.js` 不含第三方代码。
 - 索引：`scripts/build-api-index.ts` 输出到 `lib/api-index/`。
 - `package.json` 声明 `dsh.bundle.patch`、`dsh.client`（`platform: 'web'`、`inject: ['@deepseek-ai/dsh-client-runtime', '@deepseek-ai/dsh-client-ui-slots', '@deepseek-ai/dsh-client-ui-plugin-manager']`），以及 `exports["./client"]`。
-- 组件设计页：`src/design/page.tsx` 单独打包到 `lib/design-page/`（ESM，自带 React，ECharts 拆成懒加载 chunk）。浏览器构建里把 `@deepseek-ai/dsh-tools` 换成只导出 `ToolArgsError` 的小模块，这样示例能直接走真实的 `validateView` 和 `compileView`。Host 用前缀路由 `/cloud-infra/design` 提供静态文件，`pnpm design` 也可以脱离 DSH 单独运行。
+- 组件设计页：`src/design/page.tsx` 单独打包到 `lib/design-page/`（ESM，自带 React，ECharts 拆成懒加载 chunk）。浏览器构建里把 `@deepseek-ai/dsh-tools` 换成只导出 `ToolArgsError` 的小模块，这样示例能直接走真实的 `validateView` 和 `compileView`。Host 用前缀路由 `/cloud-infra/design` 提供静态文件，`pnpm design` 也可以脱离 DSH 单独运行。设计页打包了 React，而 LICENSE 的第三方声明里没有它，所以 `package.json` 的 `files` 排除了 `lib/design-page/`：只有本地构建（`link:` 安装或 `pnpm design`）才有这个页面，npm 安装的版本访问该路由返回 404。
 - 产物大小：`client.js` 约 45KB（gzip 约 15KB），`client.echarts.js` 约 600KB。构建时还会额外打一个 Node 可加载的 `lib/tests/client-under-test.cjs`，供服务端渲染测试使用，不随包发布。
 - 安装：`dsh plugin --profile web add @cocofhu/dsh-cloud-infra`。
 

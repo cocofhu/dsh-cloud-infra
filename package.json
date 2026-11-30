@@ -22,6 +22,7 @@
   "files": [
     "lib",
     "!lib/tests",
+    "!lib/design-page",
     "cordis.patch.yml",
     "README.md",
     "locale",
