@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { ConfigProvider } from './tea.js'
 
 const { useMemo, useSyncExternalStore } = React
 
@@ -15,6 +14,12 @@ export const zh = {
   'table.noMatch': '没有匹配的数据',
   'table.empty': '暂无数据',
   'table.partial': '共 {total} 行，展示前 {shown} 行。',
+  'table.clear': '清空',
+  'page.total': '共 {total} 条',
+  'page.first': '第一页',
+  'page.prev': '上一页',
+  'page.next': '下一页',
+  'page.last': '最后一页',
   'chart.loading': '加载图表…',
   'chart.failed': '图表加载失败：{error}',
   'chart.truncated': '数据点过多，只展示最近的部分。',
@@ -93,6 +98,12 @@ export const en = {
   'table.noMatch': 'No matching rows',
   'table.empty': 'No data',
   'table.partial': '{total} rows in total; showing the first {shown}.',
+  'table.clear': 'Clear',
+  'page.total': '{total} items',
+  'page.first': 'First page',
+  'page.prev': 'Previous page',
+  'page.next': 'Next page',
+  'page.last': 'Last page',
   'chart.loading': 'Loading chart…',
   'chart.failed': 'Failed to load chart: {error}',
   'chart.truncated': 'Too many data points; showing the most recent ones.',
@@ -220,9 +231,4 @@ function useLang(): Lang {
 export function useT(): Translate {
   const lang = useLang()
   return useMemo(() => translator(lang), [lang])
-}
-
-/** Tea's own copy (pagination, empty states) follows the same language. */
-export function TeaLocale({ children }: { children: React.ReactNode }) {
-  return <ConfigProvider locale={useLang()}>{children}</ConfigProvider>
 }

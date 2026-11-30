@@ -58,7 +58,9 @@ test('every component kind renders server-side', () => {
     { label: '表格', items: [{ kind: 'table', data: { ref: 'r1' } }] },
   ] })
   const out = html(React.createElement(client.ViewRenderer, { view: v }))
-  for (const s of ['测试', '概览', '表格', 'tea-metrics-board', '核', 'tea-form__item', 'ci-chart', 'tea-tabs', 'tea-card']) assert.ok(out.includes(s), s)
+  for (const s of ['测试', '概览', '表格', 'ci-metric', '核', 'ci-kv-item', 'ci-chart', 'ci-tabs', 'ci-card']) assert.ok(out.includes(s), s)
+  assert.match(out, /aria-selected="true"[^>]*>概览</)
+  assert.match(out, /aria-selected="false"[^>]*>表格</)
 })
 
 test('table renders rows, status badges and inferred headers', () => {
@@ -72,11 +74,12 @@ test('table pages without inner scrolling and shows status as dot + text', () =>
   const v = compileView({ v: 1, items: [{ kind: 'table', data: many, columns: [{ key: 'id' }, { key: 'state', format: 'status' }] }] }, { resolve: () => null }).view
   const out = html(React.createElement(client.ViewRenderer, { view: v }))
   assert.equal((out.match(/<tr>/g) ?? []).length, 1 + 10)
-  assert.match(out, /class="tea-pagination__text">共 <strong>23<\/strong>/)
-  assert.match(out, /tea-pagination__inputpagenum" value="1"/)
-  assert.ok(out.includes('tea-table'))
-  assert.match(out, /<span class="ci-status"><span class="tea-badge tea-badge--dot is-success-dark"><\/span>RUNNING/)
-  assert.match(out, /<span class="ci-status"><span class="ci-dot"><\/span>STOPPED/)
+  assert.match(out, /共 23 条/)
+  assert.match(out, /class="ci-pager-num">1 \/ 3</)
+  assert.match(out, /aria-label="上一页" disabled=""/)
+  assert.ok(out.includes('ci-table ci-table-fixed'))
+  assert.match(out, /<span class="ci-status"><span class="ci-dot ci-dot-success"><\/span>RUNNING/)
+  assert.match(out, /<span class="ci-status"><span class="ci-dot ci-dot-neutral"><\/span>STOPPED/)
 })
 
 test('unknown nodes from older views fall back to folded JSON', () => {
@@ -185,7 +188,8 @@ test('texts follow the DSH locale and fall back to English', () => {
     assert.equal(client.currentLang(), 'en')
     const table = html(React.createElement(client.ViewRenderer, { view: rowsView }))
     assert.match(table, /placeholder="Filter by keyword"/)
-    assert.doesNotMatch(table, /[\u4e00-\u9fff]/, 'no Chinese left in the English table, including Tea pagination')
+    assert.doesNotMatch(table, /[\u4e00-\u9fff]/, 'no Chinese left in the English table, including pagination')
+    assert.match(table, /12 items/)
     assert.match(html(React.createElement(client.SettingsCard)), /Cloud Infra · Cloud accounts/)
     const search = html(React.createElement(client.GenericToolView, { phase: 'start', toolName: 'cloud_api_search', callId: 'c', block: { argsRaw: '{"query":"cvm instance"}' } }))
     assert.match(search, /Search cloud APIs/)

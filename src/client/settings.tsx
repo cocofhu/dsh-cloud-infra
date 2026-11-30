@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Badge, Spinner } from './renderer/index.js'
-import { Button, Card, Checkbox, Form, Input, Radio, Table, Text } from './tea.js'
+import { Button, Card, Checkbox, Field, Input, RadioGroup, Table, Text, type Column } from './ui.js'
 import { useT } from './i18n.js'
 
 const { useCallback, useEffect, useState } = React
@@ -100,25 +100,25 @@ export function SettingsCard() {
   const unusedProfiles = state?.tccliProfiles.filter((p) => !state.accounts.some((a) => a.source === 'tccli' && (a.tccliProfile ?? 'default') === p.name)) ?? []
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d))
 
-  const columns = [
+  const columns: Column<AccountView>[] = [
     {
       key: 'id', header: t('col.account'),
-      render: (a: AccountView) => <><Text theme="strong">{a.id}</Text>{a.label ? <Text theme="label"> · {a.label}</Text> : null}</>,
+      render: (a) => <><Text theme="strong">{a.id}</Text>{a.label ? <Text theme="label"> · {a.label}</Text> : null}</>,
     },
     {
       key: 'source', header: t('col.credential'),
-      render: (a: AccountView) => (
+      render: (a) => (
         <>
           <div>{a.source === 'store' ? t('cred.store') : `tccli:${a.tccliProfile ?? 'default'}`}{a.credential.configured && a.credential.masked ? <Text theme="label"> · {a.credential.masked}</Text> : null}</div>
           {!a.credential.configured ? <Text theme="danger">{a.credential.detail}</Text> : null}
         </>
       ),
     },
-    { key: 'region', header: t('col.region'), render: (a: AccountView) => a.defaultRegion ?? <Text theme="weak">{t('region.unset')}</Text> },
-    { key: 'mode', header: t('col.mode'), width: 200, render: (a: AccountView) => (a.readonly ? <Badge tone="info">{t('mode.readonly')}</Badge> : <Badge tone="warning">{t('mode.writable')}</Badge>) },
+    { key: 'region', header: t('col.region'), render: (a) => <span className="ci-nowrap">{a.defaultRegion ?? <Text theme="weak">{t('region.unset')}</Text>}</span> },
+    { key: 'mode', header: t('col.mode'), width: 200, render: (a) => (a.readonly ? <Badge tone="info">{t('mode.readonly')}</Badge> : <Badge tone="warning">{t('mode.writable')}</Badge>) },
     {
       key: 'test', header: t('col.test'),
-      render: (a: AccountView) => {
+      render: (a) => {
         const result = tests[a.id]
         if (result === 'running') return <><Spinner /> {t('test.running')}</>
         return result ? <Text theme={result.ok ? 'success' : 'danger'}>{result.text}</Text> : <Text theme="weak">{t('test.none')}</Text>
@@ -126,88 +126,79 @@ export function SettingsCard() {
     },
     {
       key: 'ops', header: t('col.ops'),
-      render: (a: AccountView) => (
-        <>
-          <Button type="link" disabled={tests[a.id] === 'running'} onClick={() => void test(a)}>{t('op.test')}</Button>
-          {state?.writable ? <Button type="link" disabled={busy} onClick={() => edit(a)}>{t('op.edit')}</Button> : null}
-          {state?.writable ? <Button type="link" className="ci-danger" disabled={busy} onClick={() => void remove(a)}>{t('op.delete')}</Button> : null}
-        </>
+      render: (a) => (
+        <span className="ci-nowrap">
+          <Button kind="link" disabled={tests[a.id] === 'running'} onClick={() => void test(a)}>{t('op.test')}</Button>
+          {state?.writable ? <Button kind="link" disabled={busy} onClick={() => edit(a)}>{t('op.edit')}</Button> : null}
+          {state?.writable ? <Button kind="link" className="ci-danger" disabled={busy} onClick={() => void remove(a)}>{t('op.delete')}</Button> : null}
+        </span>
       ),
     },
   ]
 
   return (
     <div className="ci-cfg-item ci-root">
-      <Card className="ci-card">
-        <Card.Body
-          title={t('settings.title')}
-          subtitle={t('settings.subtitle')}
-        >
-          <div className="ci-col">
-            {error ? <Text theme="danger" parent="div" className="ci-err">{error}</Text> : null}
-            {state && !state.writable ? <Text theme="label" parent="p">{t('settings.unavailable')}</Text> : null}
-            {state || !error ? (
-              <Table
-                columns={columns}
-                records={state?.accounts ?? []}
-                recordKey={(a: AccountView) => `${a.provider}/${a.id}`}
-                topTip={!state ? <div className="ci-empty"><Spinner /> {t('settings.loading')}</div> : !state.accounts.length ? <div className="ci-empty">{t('settings.empty')}</div> : undefined}
-              />
-            ) : null}
-            {draft ? (
-              <div className="ci-form">
-                <Form>
-                  <Form.Item label={t('form.id')} required>
-                    <Input value={draft.id} placeholder="prod" onChange={(v: string) => set({ id: v })} />
-                  </Form.Item>
-                  <Form.Item label={t('form.label')}>
-                    <Input value={draft.label} placeholder={t('form.labelPlaceholder')} onChange={(v: string) => set({ label: v })} />
-                  </Form.Item>
-                  <Form.Item label={t('form.region')}>
-                    <Input value={draft.defaultRegion} placeholder="ap-guangzhou" onChange={(v: string) => set({ defaultRegion: v })} />
-                  </Form.Item>
-                  <Form.Item label={t('form.source')}>
-                    <Radio.Group value={draft.source} onChange={(v: string) => set({ source: v as Draft['source'] })}>
-                      <Radio name="store">{t('form.sourceStore')}</Radio>
-                      <Radio name="tccli">{t('form.sourceTccli')}</Radio>
-                    </Radio.Group>
-                  </Form.Item>
-                  {draft.source === 'store' ? (
-                    <>
-                      <Form.Item label="SecretId">
-                        <Input value={draft.secretId} autoComplete="off" placeholder={draft.originalId ? t('form.keep') : 'AKID…'} onChange={(v: string) => set({ secretId: v })} />
-                      </Form.Item>
-                      <Form.Item label="SecretKey">
-                        <Input type="password" value={draft.secretKey} autoComplete="new-password" placeholder={draft.originalId ? t('form.keep') : ''} onChange={(v: string) => set({ secretKey: v })} />
-                      </Form.Item>
-                    </>
-                  ) : (
-                    <Form.Item label="tccli profile">
-                      <Input value={draft.tccliProfile} list="ci-tccli-profiles" onChange={(v: string) => set({ tccliProfile: v })} />
-                      <datalist id="ci-tccli-profiles">{state?.tccliProfiles.map((p) => <option key={p.name} value={p.name} />)}</datalist>
-                    </Form.Item>
-                  )}
-                  <Form.Item label={t('form.permission')}>
-                    <Checkbox value={draft.readonly} onChange={(v: boolean) => set({ readonly: v })}>{t('form.readonly')}</Checkbox>
-                  </Form.Item>
-                </Form>
-                <Form.Action>
-                  <Button type="primary" loading={busy} disabled={!draft.id.trim()} onClick={() => void save()}>{t('form.save')}</Button>
-                  <Button type="weak" disabled={busy} onClick={() => setDraft(null)}>{t('form.cancel')}</Button>
-                </Form.Action>
+      <Card title={t('settings.title')} subtitle={t('settings.subtitle')}>
+        <div className="ci-col">
+          {error ? <div className="ci-err">{error}</div> : null}
+          {state && !state.writable ? <p className="ci-hint">{t('settings.unavailable')}</p> : null}
+          {state || !error ? (
+            <Table
+              columns={columns}
+              records={state?.accounts ?? []}
+              recordKey={(a) => `${a.provider}/${a.id}`}
+              empty={!state ? <><Spinner /> {t('settings.loading')}</> : t('settings.empty')}
+            />
+          ) : null}
+          {draft ? (
+            <div className="ci-form">
+              <Field label={t('form.id')} required>
+                <Input value={draft.id} placeholder="prod" onChange={(v) => set({ id: v })} />
+              </Field>
+              <Field label={t('form.label')}>
+                <Input value={draft.label} placeholder={t('form.labelPlaceholder')} onChange={(v) => set({ label: v })} />
+              </Field>
+              <Field label={t('form.region')}>
+                <Input value={draft.defaultRegion} placeholder="ap-guangzhou" onChange={(v) => set({ defaultRegion: v })} />
+              </Field>
+              <Field label={t('form.source')}>
+                <RadioGroup value={draft.source} onChange={(v) => set({ source: v })}
+                  options={[{ value: 'store', label: t('form.sourceStore') }, { value: 'tccli', label: t('form.sourceTccli') }]} />
+              </Field>
+              {draft.source === 'store' ? (
+                <>
+                  <Field label="SecretId">
+                    <Input value={draft.secretId} autoComplete="off" placeholder={draft.originalId ? t('form.keep') : 'AKID…'} onChange={(v) => set({ secretId: v })} />
+                  </Field>
+                  <Field label="SecretKey">
+                    <Input type="password" value={draft.secretKey} autoComplete="new-password" placeholder={draft.originalId ? t('form.keep') : ''} onChange={(v) => set({ secretKey: v })} />
+                  </Field>
+                </>
+              ) : (
+                <Field label="tccli profile">
+                  <Input value={draft.tccliProfile} list="ci-tccli-profiles" onChange={(v) => set({ tccliProfile: v })} />
+                  <datalist id="ci-tccli-profiles">{state?.tccliProfiles.map((p) => <option key={p.name} value={p.name} />)}</datalist>
+                </Field>
+              )}
+              <Field label={t('form.permission')}>
+                <Checkbox checked={draft.readonly} onChange={(v) => set({ readonly: v })}>{t('form.readonly')}</Checkbox>
+              </Field>
+              <div className="ci-btns ci-form-actions">
+                <Button kind="primary" loading={busy} disabled={!draft.id.trim()} onClick={() => void save()}>{t('form.save')}</Button>
+                <Button disabled={busy} onClick={() => setDraft(null)}>{t('form.cancel')}</Button>
               </div>
-            ) : state?.writable ? (
-              <div className="ci-btns">
-                <Button type="primary" onClick={() => setDraft({ ...EMPTY })}>{t('form.add')}</Button>
-                {unusedProfiles.map((p) => (
-                  <Button key={p.name} type="weak" onClick={() => setDraft({ ...EMPTY, id: p.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^[^a-z]+/, 'tc-') || 'tccli', source: 'tccli', tccliProfile: p.name, defaultRegion: p.region ?? '' })}>
-                    {t('form.import', { name: p.name })}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        </Card.Body>
+            </div>
+          ) : state?.writable ? (
+            <div className="ci-btns">
+              <Button kind="primary" onClick={() => setDraft({ ...EMPTY })}>{t('form.add')}</Button>
+              {unusedProfiles.map((p) => (
+                <Button key={p.name} onClick={() => setDraft({ ...EMPTY, id: p.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^[^a-z]+/, 'tc-') || 'tccli', source: 'tccli', tccliProfile: p.name, defaultRegion: p.region ?? '' })}>
+                  {t('form.import', { name: p.name })}
+                </Button>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </Card>
     </div>
   )
